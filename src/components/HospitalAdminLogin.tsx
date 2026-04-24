@@ -36,11 +36,11 @@ export default function HospitalAdminLogin() {
 
     // Warm the post-login landing route and RSC payload as early as possible.
     useLayoutEffect(() => {
-        router.prefetch('/home');
+        router.prefetch('/platform');
     }, [router]);
 
     useEffect(() => {
-        if (step === 'otp') router.prefetch('/home');
+        if (step === 'otp') router.prefetch('/platform');
     }, [router, step]);
 
     const handleOtpChange = useCallback((index: number, value: string) => {
@@ -189,9 +189,9 @@ export default function HospitalAdminLogin() {
             warmRolesPageCache();
             // Full navigation so the new Set-Cookie from verify-otp is always applied (avoids soft-nav issues on some hosts).
             if (typeof window !== 'undefined') {
-                window.location.assign('/home');
+                window.location.assign('/platform');
             } else {
-                router.replace('/home');
+                router.replace('/platform');
             }
         } catch (err) {
             const errMsg = err instanceof Error ? err.message : 'Network error. Please try again.';

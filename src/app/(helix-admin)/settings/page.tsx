@@ -7,7 +7,6 @@ import { API_ENDPOINTS } from '@/lib/config';
 import { clearAdminSidebarSession } from '@/lib/facilityDisplayCache';
 import CustomSelect from '@/components/CustomSelect';
 import { formatGhanaPhoneInput, isValidGhanaPhone } from '@/lib/phone';
-import { MacVibrancyToast, MacVibrancyToastPortal } from '@/components/MacVibrancyToast';
 
 type Admin = {
     id: string;
@@ -36,9 +35,6 @@ type StaffLite = {
     role: string;
     status: string;
 };
-
-/** Max length for job title on profile (aligned with staff update API). */
-const JOB_TITLE_MAX_LENGTH = 80;
 
 const roleColors: Record<string, string> = {
     'Super Admin': 'var(--helix-primary)',
@@ -189,7 +185,6 @@ export default function SettingsPage() {
     const [jobTitle, setJobTitle] = useState('');
     const [userRole, setUserRole] = useState('Admin');
     const [currentUserId, setCurrentUserId] = useState('');
-    const [savingProfile, setSavingProfile] = useState(false);
 
     // Security
     const [twoFactor, setTwoFactor] = useState(false);
@@ -206,56 +201,10 @@ export default function SettingsPage() {
     const [inviteJobTitle, setInviteJobTitle] = useState('Administrator');
     const [invitingAdmin, setInvitingAdmin] = useState(false);
 
+    // Active tab
+    const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'admins'>('profile');
+
     const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 2500); };
-
-    const savePersonalProfile = async () => {
-        if (!currentUserId.trim()) {
-            showToast('Could not resolve your account. Try signing in again.');
-            return;
-        }
-        const trimmedTitle = jobTitle.trim().slice(0, JOB_TITLE_MAX_LENGTH);
-        const nameParts = fullName.trim().split(/\s+/).filter(Boolean);
-        const firstName = nameParts[0] || '';
-        const lastName = nameParts.slice(1).join(' ') || '';
-
-        setSavingProfile(true);
-        try {
-            let existing: Record<string, unknown> = {};
-            const getRes = await fetch(`/api/proxy/staff/${currentUserId}`);
-            if (getRes.ok) {
-                const raw = await getRes.json();
-                existing = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
-            }
-
-            const body: Record<string, unknown> = {
-                first_name: firstName || String(existing.first_name || '').trim(),
-                last_name: lastName || String(existing.last_name || '').trim(),
-                email: email.trim() || String(existing.email || '').trim(),
-                phone: formatGhanaPhoneInput(phone) || String(existing.phone || '').trim(),
-                job_title: trimmedTitle,
-                role: String(existing.role || existing.system_role || 'admin').toLowerCase() || 'admin',
-                status: String(existing.status || 'active'),
-            };
-
-            const putRes = await fetch(`/api/proxy/staff/${currentUserId}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-            });
-            const errData = await putRes.json().catch(() => ({} as { message?: string; detail?: string; error?: string }));
-            if (!putRes.ok) {
-                showToast(String(errData.message || errData.detail || errData.error || 'Failed to save profile'));
-                return;
-            }
-            setJobTitle(trimmedTitle);
-            showToast('Profile updated');
-            await loadSecurityData();
-        } catch {
-            showToast('Failed to save profile');
-        } finally {
-            setSavingProfile(false);
-        }
-    };
 
     const loadSecurityData = useCallback(async () => {
         setLoadingSecurity(true);
@@ -273,10 +222,7 @@ export default function SettingsPage() {
                 const me = await meRes.json();
                 const user = me?.user && typeof me.user === 'object' ? me.user : me;
                 currentUser = user && typeof user === 'object' ? user as Record<string, unknown> : null;
-                const staffRec = me?.staff && typeof me.staff === 'object' ? me.staff as Record<string, unknown> : null;
-                const staffId = String(staffRec?.id || staffRec?.staff_id || '').trim();
-                const userId = String(user?.id || '').trim();
-                setCurrentUserId(staffId || userId);
+                if (user?.id) setCurrentUserId(String(user.id));
                 const first = String(user?.first_name || '').trim();
                 const last = String(user?.last_name || '').trim();
                 const derivedName = String(user?.name || `${first} ${last}`.trim());
@@ -407,7 +353,7 @@ export default function SettingsPage() {
             // Continue logout UX even if request fails.
         }
         clearAdminSidebarSession();
-        router.replace('/login');
+        router.push('/');
     };
 
     const sendPasswordResetEmail = async (targetEmail: string): Promise<boolean> => {
@@ -532,6 +478,12 @@ export default function SettingsPage() {
         }
     };
 
+    const tabs = [
+        { id: 'profile' as const, label: 'Profile', icon: 'person' },
+        { id: 'security' as const, label: 'Security', icon: 'shield' },
+        { id: 'admins' as const, label: 'Admin Users', icon: 'admin_panel_settings' },
+    ];
+
     const displayName = fullName.trim() || 'User';
     const initials = displayName.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
     const visibleSessions = useMemo(() => sessions, [sessions]);
@@ -539,19 +491,45 @@ export default function SettingsPage() {
     return (
         <>
             {toast && (
-                <MacVibrancyToastPortal>
-                    <MacVibrancyToast message={toast} variant="success" dismissible={false} />
-                </MacVibrancyToastPortal>
+                <div className="toast-enter" style={{ position: 'fixed', top: 20, right: 20, zIndex: 999, background: 'var(--surface-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-md)', padding: '10px 18px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', boxShadow: '0 4px 12px rgba(0,0,0,0.1)', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span className="material-icons-round" style={{ fontSize: 16, color: 'var(--success)' }}>check_circle</span>
+                    {toast}
+                </div>
             )}
 
             <div className="app-main">
                 <TopBar title="Settings" subtitle="User & System Preferences" />
 
                 <main style={{ flex: 1, overflow: 'auto', padding: '24px 28px', background: 'var(--bg-900)' }}>
-                    <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, width: '100%' }}>
-                            {/* Profile Header */}
+                    {/* Tabs */}
+                    <div style={{ display: 'flex', gap: 2, marginBottom: 20, background: 'var(--surface-2)', borderRadius: 'var(--radius-md)', padding: 3, width: 'fit-content' }}>
+                        {tabs.map(tab => (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                style={{
+                                    display: 'flex', alignItems: 'center', gap: 6,
+                                    padding: '8px 16px', borderRadius: 'var(--radius-sm)',
+                                    fontSize: 12.5, fontWeight: activeTab === tab.id ? 600 : 500,
+                                    color: activeTab === tab.id ? 'var(--helix-primary)' : 'var(--text-secondary)',
+                                    background: activeTab === tab.id ? '#fff' : 'transparent',
+                                    border: activeTab === tab.id ? '1px solid var(--border-default)' : '1px solid transparent',
+                                    boxShadow: activeTab === tab.id ? '0 1px 3px rgba(0,0,0,0.06)' : 'none',
+                                    cursor: 'pointer', transition: 'all 0.15s',
+                                }}
+                            >
+                                <span className="material-icons-round" style={{ fontSize: 15, opacity: activeTab === tab.id ? 1 : 0.55 }}>{tab.icon}</span>
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    {/* Profile Tab */}
+                    {activeTab === 'profile' && (
+                        <div className="fade-in" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, maxWidth: 900 }}>
+                            {/* Profile Card */}
                             <div className="card" style={{ gridColumn: '1 / -1' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
                                     <div style={{
                                         width: 64, height: 64, borderRadius: '50%',
                                         background: 'var(--helix-primary)', color: '#fff',
@@ -564,11 +542,42 @@ export default function SettingsPage() {
                                         <h3 style={{ fontSize: 18, fontWeight: 700, marginBottom: 2 }}>{displayName}</h3>
                                         <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{jobTitle || 'No title'} · {userRole}</p>
                                     </div>
+                                    <button className="btn btn-secondary btn-sm" onClick={() => showToast('Photo upload coming soon')}>
+                                        <span className="material-icons-round" style={{ fontSize: 14 }}>add_a_photo</span>
+                                        Change Photo
+                                    </button>
                                 </div>
                             </div>
 
+                            {/* Personal Info */}
+                            <div className="card">
+                                <h3 style={{ marginBottom: 16 }}>Personal Information</h3>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                    <div>
+                                        <label className="label">Full Name</label>
+                                        <input className="input" value={fullName} onChange={e => setFullName(e.target.value)} style={{ fontSize: 13 }} />
+                                    </div>
+                                    <div>
+                                        <label className="label">Job Title</label>
+                                        <input className="input" value={jobTitle} onChange={e => setJobTitle(e.target.value)} style={{ fontSize: 13 }} />
+                                    </div>
+                                    <div>
+                                        <label className="label">Email</label>
+                                        <input className="input" value={email} onChange={e => setEmail(e.target.value)} type="email" style={{ fontSize: 13 }} />
+                                    </div>
+                                    <div>
+                                        <label className="label">Phone</label>
+                                        <input className="input" value={phone} onChange={e => setPhone(formatGhanaPhoneInput(e.target.value))} style={{ fontSize: 13 }} />
+                                    </div>
+                                </div>
+                                <button className="btn btn-primary btn-sm" style={{ marginTop: 16, width: '100%', justifyContent: 'center' }} onClick={() => showToast('Profile updated')}>
+                                    <span className="material-icons-round" style={{ fontSize: 14 }}>save</span>
+                                    Save Changes
+                                </button>
+                            </div>
+
                             {/* Password */}
-                            <div className="card" style={{ gridColumn: '1 / -1' }}>
+                            <div className="card">
                                 <h3 style={{ marginBottom: 16 }}>Change Password</h3>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                                     <div>
@@ -592,9 +601,13 @@ export default function SettingsPage() {
                                     Update Password
                                 </button>
                             </div>
+                        </div>
+                    )}
 
-                            {/* Security section */}
-                            <div className="card" style={{ gridColumn: '1 / -1' }}>
+                    {/* Security Tab */}
+                    {activeTab === 'security' && (
+                        <div className="fade-in" style={{ maxWidth: 600 }}>
+                            <div className="card" style={{ marginBottom: 16 }}>
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                                     <h3>Two-Factor Authentication</h3>
                                     <button className="btn btn-danger btn-xs" onClick={handleLogout}>
@@ -624,7 +637,7 @@ export default function SettingsPage() {
                                 </div>
                             </div>
 
-                            <div className="card">
+                            <div className="card" style={{ marginBottom: 16 }}>
                                 <h3 style={{ marginBottom: 16 }}>Session Settings</h3>
                                 <div>
                                     <label className="label">Auto-logout after inactivity</label>
@@ -679,9 +692,13 @@ export default function SettingsPage() {
                                     ))}
                                 </div>
                             </div>
+                        </div>
+                    )}
 
-                            {/* Admins section */}
-                            <div className="card" style={{ gridColumn: '1 / -1' }}>
+                    {/* Admins Tab */}
+                    {activeTab === 'admins' && (
+                        <div className="fade-in" style={{ maxWidth: 800 }}>
+                            <div className="card">
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                                     <div>
                                         <h3 style={{ marginBottom: 2 }}>Hospital Administrators</h3>
@@ -758,18 +775,19 @@ export default function SettingsPage() {
                                             <th style={{ padding: '8px 12px', fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'left' }}>Role</th>
                                             <th style={{ padding: '8px 12px', fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'left' }}>Status</th>
                                             <th style={{ padding: '8px 12px', fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'left' }}>Last Login</th>
+                                            <th style={{ padding: '8px 12px', fontSize: 10, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', textAlign: 'right' }}>Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         {loadingAdmins ? (
                                             <tr>
-                                                <td colSpan={4} style={{ padding: '16px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
+                                                <td colSpan={5} style={{ padding: '16px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
                                                     Loading facility admins...
                                                 </td>
                                             </tr>
                                         ) : admins.length === 0 ? (
                                             <tr>
-                                                <td colSpan={4} style={{ padding: '16px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
+                                                <td colSpan={5} style={{ padding: '16px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
                                                     No facility admins found
                                                 </td>
                                             </tr>
@@ -816,6 +834,18 @@ export default function SettingsPage() {
                                                     <td style={{ padding: '12px 12px', fontSize: 12, color: 'var(--text-muted)' }}>
                                                         {admin.lastLogin}
                                                     </td>
+                                                    <td style={{ padding: '12px 12px', textAlign: 'right' }}>
+                                                        {!isSelf && (
+                                                            <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+                                                                <button className="btn btn-secondary btn-xs" onClick={() => showToast(`Editing ${admin.name}`)}>
+                                                                    <span className="material-icons-round" style={{ fontSize: 12 }}>edit</span>
+                                                                </button>
+                                                                <button className="btn btn-danger btn-xs" onClick={() => showToast(`${admin.name} removed`)}>
+                                                                    <span className="material-icons-round" style={{ fontSize: 12 }}>delete</span>
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </td>
                                                 </tr>
                                             );
                                         })}
@@ -828,7 +858,8 @@ export default function SettingsPage() {
                                     </div>
                                 </div>
                             </div>
-                    </div>
+                        </div>
+                    )}
                 </main>
             </div>
         </>

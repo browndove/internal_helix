@@ -1,5 +1,5 @@
-import HospitalAdminLogin from '@/components/HospitalAdminLogin';
+import HelixInternalAdminLogin from '@/components/HelixInternalAdminLogin';
 
 export default function LoginPage() {
-    return <HospitalAdminLogin />;
+    return <HelixInternalAdminLogin />;
 }

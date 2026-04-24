@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/react";
 import "./globals.css";
+import "@/styles/facility-analytics-globals.css";
 
 export const metadata: Metadata = {
   title: "Helix — Clinical Workflow OS",

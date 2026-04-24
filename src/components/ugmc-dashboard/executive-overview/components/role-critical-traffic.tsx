@@ -106,24 +106,24 @@ const RoleCriticalTraffic = ({ roles = [] }: RoleCriticalTrafficProps) => {
     return (
         <div
             className={clsx(
-                'bg-primary rounded-[15px] shadow-soft flex flex-col justify-between h-full min-h-[250px] w-full',
+                'bg-primary rounded-[15px] shadow-soft flex w-full min-w-0 flex-col justify-start self-start',
                 'transition-all duration-500',
                 isHovered && 'shadow-[0_8px_30px_rgba(0,0,0,0.1)]'
             )}
-            style={{ padding: '20px 22px' }}
+            style={{ padding: '14px 16px' }}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
         >
             <div className="flex items-center justify-between gap-2">
-                <Text variant="body-md-semibold" color="text-primary" className="min-w-0 truncate">
+                <Text variant="body-md-semibold" color="text-primary" className="min-w-0 pr-1">
                     Role critical traffic
                 </Text>
                 <InfoTooltip text={infoText} show={isHovered} />
             </div>
 
-            <div className="mt-4 flex flex-col gap-4">
+            <div className="mt-2.5 flex flex-col gap-2.5">
                 {topRoles.length === 0 && (
-                    <Text variant="body-sm" color="text-secondary" className="text-center py-4">
+                    <Text variant="body-sm" color="text-secondary" className="text-center py-2">
                         No role messaging data available
                     </Text>
                 )}
@@ -146,13 +146,13 @@ const RoleCriticalTraffic = ({ roles = [] }: RoleCriticalTrafficProps) => {
                         <div
                             key={key}
                             className={clsx(
-                                'flex flex-col gap-2 transition-all duration-500',
+                                'flex flex-col gap-1 transition-all duration-500',
                                 isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
                             )}
                             style={{ transitionDelay: `${index * 150}ms` }}
                         >
-                            <div className="flex items-center justify-between gap-3">
-                                <p className="min-w-0 flex-1 truncate text-[13px] leading-snug text-text-primary">
+                            <div className="flex min-w-0 items-start justify-between gap-2 sm:gap-3">
+                                <p className="min-w-0 flex-1 text-[13px] leading-snug text-text-primary wrap-anywhere">
                                     <span className="font-semibold">{role.role_name || 'Role'}</span>
                                     {dept ? (
                                         <span className="font-normal text-text-secondary"> · {dept}</span>
@@ -160,7 +160,7 @@ const RoleCriticalTraffic = ({ roles = [] }: RoleCriticalTrafficProps) => {
                                 </p>
                                 <div
                                     className={clsx(
-                                        `${style.bgColor} shrink-0 rounded-full px-3.5 py-1.5`,
+                                        `${style.bgColor} shrink-0 rounded-full px-2.5 py-1.5 sm:px-3.5 sm:py-1.5`,
                                         'transition-transform duration-300',
                                         isHovered && 'scale-105'
                                     )}
@@ -171,12 +171,12 @@ const RoleCriticalTraffic = ({ roles = [] }: RoleCriticalTrafficProps) => {
                                 </div>
                             </div>
                             {detailParts.length > 0 && (
-                                <Text variant="body-xs" color="text-secondary" className="leading-relaxed line-clamp-2">
+                                <Text variant="body-xs" color="text-secondary" className="line-clamp-2 leading-snug">
                                     {detailParts.join(' · ')}
                                 </Text>
                             )}
 
-                            <div className={`${style.bgColor} h-[7px] rounded-full w-full overflow-hidden`}>
+                            <div className={`${style.bgColor} h-1.5 rounded-full w-full overflow-hidden`}>
                                 <div
                                     className={clsx(`${style.color} h-full rounded-full`, 'transition-all duration-1000 ease-out')}
                                     style={{ width: `${animatedPercentages[index] ?? 0}%` }}

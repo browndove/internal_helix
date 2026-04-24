@@ -7,7 +7,13 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:3
 // GET /api/proxy/analytics — Fetch facility analytics
 export async function GET(req: NextRequest) {
     try {
-        const facilityId = await resolveFacilityId(req, API_BASE_URL);
+        const { searchParams } = new URL(req.url);
+        const queryFacilityId = searchParams.get('facility_id')?.trim() || undefined;
+
+        let facilityId: string | undefined = queryFacilityId;
+        if (!facilityId) {
+            facilityId = await resolveFacilityId(req, API_BASE_URL);
+        }
         if (!facilityId) {
             return NextResponse.json(
                 { error: 'Unable to resolve facility for current session. Please log in again.' },
@@ -15,16 +21,22 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        const { searchParams } = new URL(req.url);
         const url = new URL(`${API_BASE_URL}/api/v1/facilities/${facilityId}/usage-metrics`);
 
-        // Forward optional window — backend expects 'days' (Usage page sends ?days=)
-        const days = searchParams.get('days');
-        const windowDays = searchParams.get('window_days');
-        if (days !== null && days !== '') {
-            url.searchParams.set('days', days);
-        } else if (windowDays !== null && windowDays !== '') {
-            url.searchParams.set('days', windowDays);
+        const from = searchParams.get('from');
+        const to = searchParams.get('to');
+        if (from && to) {
+            url.searchParams.set('from', from);
+            url.searchParams.set('to', to);
+        } else {
+            // Forward optional window — backend expects 'days' (Usage page sends ?days=)
+            const days = searchParams.get('days');
+            const windowDays = searchParams.get('window_days');
+            if (days !== null && days !== '') {
+                url.searchParams.set('days', days);
+            } else if (windowDays !== null && windowDays !== '') {
+                url.searchParams.set('days', windowDays);
+            }
         }
 
         console.log('[analytics] Request to:', url.toString());

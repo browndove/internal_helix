@@ -1324,6 +1324,43 @@ select.input {
   width: calc(100vw - var(--sidebar-width));
   overflow-x: hidden;
   box-sizing: border-box;
+  transition: margin-left 0.2s ease, width 0.2s ease;
+}
+
+/* Usage / analytics: narrow icon rail so charts have horizontal room */
+.app-sidebar {
+  transition: width 0.2s ease, min-width 0.2s ease;
+}
+
+.app-sidebar.app-sidebar--collapsed {
+  width: 64px !important;
+  min-width: 64px !important;
+  max-width: 64px !important;
+  box-sizing: border-box;
+}
+
+.app-sidebar.app-sidebar--collapsed .sidebar-brand-text,
+.app-sidebar.app-sidebar--collapsed .sidebar-section-title,
+.app-sidebar.app-sidebar--collapsed .nav-item-label,
+.app-sidebar.app-sidebar--collapsed .sidebar-profile-text,
+.app-sidebar.app-sidebar--collapsed .sidebar-profile-cog {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* :has() + explicit shell class so main column always gains width on Usage */
+.app-shell--usage-focus .app-main,
+.app-shell:has(.app-sidebar--collapsed) .app-main {
+  margin-left: 64px !important;
+  width: calc(100vw - 64px) !important;
+  max-width: none;
 }
 
 /* ── Page layout helpers ─────────────────────────────────── */
@@ -1560,16 +1597,78 @@ select.input {
 .usage-inner {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
   max-width: 100%;
   min-width: 0;
   overflow: hidden;
 }
 
+/* FacilityAnalytics: sm/md = vertical flex; lg+ = grid where noted. */
+.usage-executive {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  gap: 1.5rem; /* 24px */
+  margin-top: 0.5rem; /* space below KPI strip */
+}
+@media (min-width: 1100px) {
+  .usage-executive {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 22rem);
+    column-gap: 1.5rem;
+    row-gap: 1.5rem;
+  }
+}
+
+.usage-executive__main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem; /* 24px between major sections */
+  min-width: 0;
+  width: 100%;
+}
+
+/* Two-up cards: stack until xl so each card has room; avoid 50%–50% on ~1024px viewports. */
+.usage-executive__twocol {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  width: 100%;
+  gap: 1.5rem; /* 24px between cards when stacked */
+}
+@media (min-width: 1280px) {
+  .usage-executive__twocol {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.75rem; /* 28px */
+    row-gap: 0;
+  }
+}
+
+.usage-executive__rail {
+  display: flex;
+  min-width: 0;
+  width: 100%;
+  flex-direction: column;
+  gap: 1.25rem; /* 20px */
+}
+@media (min-width: 1100px) {
+  .usage-executive__rail {
+    position: sticky;
+    top: 0.5rem;
+    align-self: start;
+  }
+}
+
 .usage-kpi-grid {
   display: grid;
-  gap: 16px;
+  gap: 20px;
   grid-template-columns: minmax(0, 1fr);
 }
 @media (min-width: 640px) {
@@ -1621,15 +1720,15 @@ select.input {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
-  padding: 12px 4px;
+  gap: 10px;
+  padding: 6px 4px 4px;
 }
 @media (min-width: 900px) {
   .usage-header-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 14px 8px 14px 16px;
+    padding: 6px 8px 4px 12px;
   }
 }
 
@@ -1809,4 +1908,42 @@ select.input {
   border-radius: inherit;
   animation: ripple 2s ease-out infinite;
   background: inherit;
+}
+
+/* Platform overview — facilities table (subtle density + hover) */
+.platform-facility-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.platform-facility-table thead th {
+  box-shadow: inset 0 -1px 0 rgba(15, 31, 50, 0.07);
+}
+.platform-facility-table tbody tr {
+  transition: background-color 0.16s ease;
+}
+.platform-facility-table tbody tr:nth-child(odd) td {
+  background: #ffffff;
+}
+.platform-facility-table tbody tr:nth-child(even) td {
+  background: #f9fafb;
+}
+.platform-facility-table tbody tr:hover td {
+  background: rgba(30, 58, 95, 0.042) !important;
+}
+.platform-facility-table tbody td {
+  border: none;
+  border-bottom: 1px solid rgba(15, 31, 50, 0.05);
+}
+.platform-facility-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.platform-facility-header-btn:hover {
+  color: var(--text-secondary) !important;
+}
+.platform-facility-header-btn--active:hover {
+  color: var(--helix-primary) !important;
+}
+.platform-facility-table button.platform-facility-enter:not(:disabled):hover {
+  background: rgba(30, 58, 95, 0.07) !important;
+  border-color: rgba(30, 58, 95, 0.2) !important;
 }

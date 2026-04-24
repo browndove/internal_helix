@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useState } from 'react';
+import clsx from 'clsx';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { API_ENDPOINTS } from '@/lib/config';
@@ -12,6 +13,7 @@ import {
     writeCachedSidebarUser,
     writeFacilityDisplayName,
 } from '@/lib/facilityDisplayCache';
+import { isHelixUsagePath } from '@/lib/usageRoute';
 
 interface NavItem {
     icon: string;
@@ -31,6 +33,10 @@ interface SidebarProps {
     footer?: React.ReactNode;
     adminName?: string;
     adminRole?: string;
+    /**
+     * When set by the admin layout, forces the narrow Usage rail. When omitted, compact mode follows the current path (for embedded Sidebars).
+     */
+    usageFocus?: boolean;
 }
 
 function formatRoleLabel(role?: string): string {
@@ -83,10 +89,13 @@ export default function Sidebar({
     footer,
     adminName: adminNameProp,
     adminRole,
+    usageFocus: usageFocusProp,
 }: SidebarProps) {
     const pathname = usePathname();
     const router = useRouter();
     const isSettingsActive = pathname === '/settings';
+    /** Wider chart canvas on Usage — icon rail so dashboards stay legible. */
+    const usageFocus = usageFocusProp !== undefined ? usageFocusProp : isHelixUsagePath(pathname);
     const [sessionUser, setSessionUser] = useState<{ name: string; email: string; role: string } | null>(null);
     const [facilityName, setFacilityName] = useState<string | null>(null);
     const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -211,19 +220,37 @@ export default function Sidebar({
     };
 
     return (
-        <aside className="app-sidebar" style={{
-            background: '#ffffff',
-            borderRight: '1px solid var(--border-default)',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-        }}>
+        <aside
+            className={clsx('app-sidebar', usageFocus && 'app-sidebar--collapsed')}
+            data-usage-focus={usageFocus ? 'true' : undefined}
+            style={{
+                background: '#ffffff',
+                borderRight: '1px solid var(--border-default)',
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                ...(usageFocus
+                    ? { width: 64, minWidth: 64, maxWidth: 64, boxSizing: 'border-box' as const }
+                    : {}),
+            }}
+        >
             {/* Brand */}
-            <div style={{
-                padding: '22px 18px 18px',
-                borderBottom: '1px solid var(--border-default)',
-            }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <div
+                className="sidebar-brand-block"
+                style={{
+                    padding: usageFocus ? '18px 10px 14px' : '22px 18px 18px',
+                    borderBottom: '1px solid var(--border-default)',
+                }}
+            >
+                <div
+                    className="sidebar-brand-row"
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 11,
+                        justifyContent: usageFocus ? 'center' : 'flex-start',
+                    }}
+                >
                     <div style={{
                         width: 34,
                         height: 34,
@@ -242,7 +269,7 @@ export default function Sidebar({
                             style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                         />
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
+                    <div className="sidebar-brand-text" style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {hospitalName}
                         </div>
@@ -254,19 +281,25 @@ export default function Sidebar({
             </div>
 
             {/* Nav */}
-            <nav style={{ flex: 1, overflowY: 'auto', padding: '14px 10px' }}>
+            <nav
+                className="sidebar-nav-scroll"
+                style={{ flex: 1, overflowY: 'auto', padding: usageFocus ? '10px 6px' : '14px 10px' }}
+            >
                 {sections.map((section, si) => (
-                    <div key={si} style={{ marginBottom: 22 }}>
+                    <div key={si} className="sidebar-nav-section" style={{ marginBottom: 22 }}>
                         {section.title && (
-                            <div style={{
-                                padding: '0 8px',
-                                marginBottom: 6,
-                                fontSize: 10,
-                                fontWeight: 600,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.1em',
-                                color: 'var(--text-muted)',
-                            }}>
+                            <div
+                                className="sidebar-section-title"
+                                style={{
+                                    padding: '0 8px',
+                                    marginBottom: 6,
+                                    fontSize: 10,
+                                    fontWeight: 600,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.1em',
+                                    color: 'var(--text-muted)',
+                                }}
+                            >
                                 {section.title}
                             </div>
                         )}
@@ -278,11 +311,13 @@ export default function Sidebar({
                                     href={item.href}
                                     prefetch
                                     className="nav-item"
+                                    title={usageFocus ? item.label : undefined}
                                     style={{
                                         display: 'flex',
                                         alignItems: 'center',
+                                        justifyContent: usageFocus ? 'center' : 'flex-start',
                                         gap: 10,
-                                        padding: '9px 12px',
+                                        padding: usageFocus ? '10px 8px' : '9px 12px',
                                         borderRadius: 'var(--radius-md)',
                                         marginBottom: 2,
                                         fontSize: 13,
@@ -305,10 +340,10 @@ export default function Sidebar({
                                         }
                                     }}
                                 >
-                                    <span className="material-icons-round" style={{ fontSize: 18, opacity: active ? 1 : 0.55 }}>
+                                    <span className="material-icons-round" style={{ fontSize: 18, opacity: active ? 1 : 0.55, flexShrink: 0 }}>
                                         {item.icon}
                                     </span>
-                                    {item.label}
+                                    <span className="nav-item-label">{item.label}</span>
                                 </Link>
                             );
                         })}
@@ -327,15 +362,20 @@ export default function Sidebar({
             )}
 
             {/* Profile Bar + menu */}
-            <div style={{ position: 'relative', borderTop: '1px solid var(--border-default)' }}>
+            <div
+                className="sidebar-profile-block"
+                style={{ position: 'relative', borderTop: '1px solid var(--border-default)' }}
+            >
                 <button
                     type="button"
+                    title={usageFocus ? `${adminName} — ${resolvedAdminRole}` : undefined}
                     onClick={() => setProfileMenuOpen(o => !o)}
                     style={{
                         width: '100%',
-                        padding: '12px 14px',
+                        padding: usageFocus ? '10px 8px' : '12px 14px',
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: usageFocus ? 'center' : 'flex-start',
                         gap: 10,
                         cursor: 'pointer',
                         background: isSettingsActive ? '#f0f4f8' : 'transparent',
@@ -358,7 +398,7 @@ export default function Sidebar({
                     }}>
                         {initials}
                     </div>
-                    <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+                    <div className="sidebar-profile-text" style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
                         <div style={{
                             fontSize: 12.5, fontWeight: 600,
                             color: isSettingsActive ? 'var(--helix-primary)' : 'var(--text-primary)',
@@ -372,13 +412,16 @@ export default function Sidebar({
                             {resolvedAdminRole}
                         </div>
                     </div>
-                    <span className="material-icons-round" style={{
-                        fontSize: 16,
-                        color: isSettingsActive ? 'var(--helix-primary)' : 'var(--text-disabled)',
-                        flexShrink: 0,
-                        transform: profileMenuOpen ? 'rotate(90deg)' : 'none',
-                        transition: 'transform 0.15s',
-                    }}>
+                    <span
+                        className="sidebar-profile-cog material-icons-round"
+                        style={{
+                            fontSize: 16,
+                            color: isSettingsActive ? 'var(--helix-primary)' : 'var(--text-disabled)',
+                            flexShrink: 0,
+                            transform: profileMenuOpen ? 'rotate(90deg)' : 'none',
+                            transition: 'transform 0.15s',
+                        }}
+                    >
                         settings
                     </span>
                 </button>

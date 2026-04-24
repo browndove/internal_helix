@@ -4,6 +4,7 @@ export const API_ENDPOINTS = {
   // Auth endpoints - use local proxy to avoid CORS
   LOGIN: `/api/proxy/auth/login`,
   ADMIN_LOGIN: `/api/proxy/auth/admin/login`,
+  INTERNAL_ADMIN_LOGIN: `/api/proxy/auth/internal/login`,
   LOGOUT: `/api/proxy/auth/logout`,
   CHANGE_PASSWORD: `/api/proxy/auth/change-password`,
   RENEW: `/api/proxy/auth/renew`,
@@ -30,6 +31,8 @@ export const API_ENDPOINTS = {
   HOSPITAL: `/api/proxy/hospital`,
   FACILITIES: `/api/proxy/facilities`,
   FACILITY: (id: string) => `/api/proxy/facilities/${id}`,
+  FACILITY_SELECT: `/api/proxy/facility-select`,
+  FACILITY_USAGE_METRICS: (id: string) => `/api/proxy/facilities/${id}/usage-metrics`,
 
   // Roles
   ROLES: `/api/proxy/roles`,

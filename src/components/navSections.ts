@@ -2,7 +2,9 @@ const navSections = [
     {
         title: 'Setup',
         items: [
-            { icon: 'home', label: 'Home', href: '/home' },
+            { icon: 'home', label: 'Home', href: '/platform' },
+            { icon: 'bar_chart', label: 'Usage', href: '/usage' },
+            { icon: 'hub', label: 'Platform overview', href: '/platform' },
             { icon: 'domain', label: 'Departments', href: '/departments' },
             { icon: 'badge', label: 'Roles', href: '/roles' },
             { icon: 'notifications_active', label: 'Escalation Config', href: '/escalation' },

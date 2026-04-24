@@ -46,26 +46,46 @@ const ClaimsOwedByDepartment: React.FC<{ data?: any; onEditRole?: (role: any) =>
         return selected.slice(0, 5);
     }, [data]);
     return (
-        <DashboardCard className="flex flex-col flex-1 h-full" padding="none" style={{ padding: 20, gap: 15 }}>
+        <DashboardCard className="flex min-h-0 min-w-0 flex-1 flex-col" padding="none" style={{ padding: 20, gap: 15 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Text variant="body-md-semibold" color="text-primary" className="font-bold">Role Assignment Status</Text>
                 <Text variant="body-sm" color="text-secondary">Across all departments</Text>
             </div>
-            <div className="flex-1 overflow-x-auto flex flex-col">
-                <div className="flex-1 border border-tertiary rounded-[10px] overflow-hidden">
-                    <table className="w-full" style={{ tableLayout: "fixed" }}>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-auto">
+                <div className="min-w-0 flex-1 overflow-hidden rounded-[10px] border border-tertiary">
+                    {/*
+                      table-fixed + col widths: column widths from <col>.
+                      min-w-0 on flex ancestors + max-w-0 on cells: long text wraps inside the cell instead of painting over the next column.
+                    */}
+                    <table className="w-full min-w-0 table-fixed border-collapse">
                         <colgroup>
-                            <col style={{ width: "25%" }} />
-                            <col style={{ width: "25%" }} />
-                            <col style={{ width: "25%" }} />
-                            <col style={{ width: "25%" }} />
+                            <col style={{ width: "28%" }} />
+                            <col style={{ width: "32%" }} />
+                            <col style={{ width: "20%" }} />
+                            <col style={{ width: "20%" }} />
                         </colgroup>
                         <thead>
                             <tr className="bg-secondary border-b border-tertiary">
-                                <th className="text-left" style={{ padding: '16px 12px' }}><Text variant="body-md-semibold" color="text-primary" className="font-bold">Department</Text></th>
-                                <th className="text-left" style={{ padding: '16px 12px' }}><Text variant="body-md-semibold" color="text-primary" className="font-bold">Role Name</Text></th>
-                                <th className="text-left" style={{ padding: '16px 12px' }}><Text variant="body-md-semibold" color="text-primary" className="font-bold">Priority</Text></th>
-                                <th className="text-left" style={{ padding: '16px 12px' }}><Text variant="body-md-semibold" color="text-primary" className="font-bold">Status</Text></th>
+                                <th className="max-w-0 min-w-0 align-top p-3 text-left sm:p-4">
+                                    <Text variant="body-md-semibold" color="text-primary" className="block font-bold wrap-anywhere">
+                                        Department
+                                    </Text>
+                                </th>
+                                <th className="max-w-0 min-w-0 align-top p-3 text-left sm:p-4">
+                                    <Text variant="body-md-semibold" color="text-primary" className="block font-bold wrap-anywhere">
+                                        Role Name
+                                    </Text>
+                                </th>
+                                <th className="max-w-0 min-w-0 align-top p-3 text-left sm:p-4">
+                                    <Text variant="body-md-semibold" color="text-primary" className="block font-bold">
+                                        Priority
+                                    </Text>
+                                </th>
+                                <th className="max-w-0 min-w-0 align-top p-3 text-left sm:p-4">
+                                    <Text variant="body-md-semibold" color="text-primary" className="block font-bold">
+                                        Status
+                                    </Text>
+                                </th>
                             </tr>
                         </thead>
                         <tbody>
@@ -82,13 +102,41 @@ const ClaimsOwedByDepartment: React.FC<{ data?: any; onEditRole?: (role: any) =>
                                         )}
                                         onClick={() => onEditRole?.(role)}
                                     >
-                                        <td style={{ padding: '16px 12px' }}><Text variant="body-sm" color="text-primary">{role.department}</Text></td>
-                                        <td style={{ padding: '16px 12px' }}><Text variant="body-sm" color="accent-primary">{role.roleName}</Text></td>
-                                        <td style={{ padding: '16px 12px' }}>
-                                            <span className="text-[14px] font-semibold rounded-[4px]" style={{ color: role.priorityColor, backgroundColor: priorityBgColor, padding: '4px 8px' }}>{role.priority}</span>
+                                        <td className="max-w-0 min-w-0 align-top p-3 sm:p-4">
+                                            <Text
+                                                as="div"
+                                                variant="body-sm"
+                                                color="text-primary"
+                                                className="block wrap-anywhere"
+                                            >
+                                                {role.department}
+                                            </Text>
                                         </td>
-                                        <td style={{ padding: '16px 12px' }}>
-                                            <span className="text-[14px] font-semibold rounded-[4px]" style={{ color: statusColor, backgroundColor: statusBgColor, padding: '4px 8px' }}>{role.filled ? 'Filled' : 'Unfilled'}</span>
+                                        <td className="max-w-0 min-w-0 align-top p-3 sm:p-4">
+                                            <Text
+                                                as="div"
+                                                variant="body-sm"
+                                                color="accent-primary"
+                                                className="block wrap-anywhere"
+                                            >
+                                                {role.roleName}
+                                            </Text>
+                                        </td>
+                                        <td className="max-w-0 min-w-0 align-top whitespace-nowrap p-3 sm:p-4">
+                                            <span
+                                                className="inline-block text-[14px] font-semibold rounded-[4px]"
+                                                style={{ color: role.priorityColor, backgroundColor: priorityBgColor, padding: '4px 8px' }}
+                                            >
+                                                {role.priority}
+                                            </span>
+                                        </td>
+                                        <td className="max-w-0 min-w-0 align-top whitespace-nowrap p-3 sm:p-4">
+                                            <span
+                                                className="inline-block text-[14px] font-semibold rounded-[4px]"
+                                                style={{ color: statusColor, backgroundColor: statusBgColor, padding: '4px 8px' }}
+                                            >
+                                                {role.filled ? 'Filled' : 'Unfilled'}
+                                            </span>
                                         </td>
                                     </tr>
                                 );
