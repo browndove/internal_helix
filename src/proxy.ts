@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+const ADMIN_LOGIN = 'https://admin.helixhealth.app/internal/login';
 const COOKIE_NAME = 'helix-session';
 
 const PUBLIC_PATHS = ['/', '/login', '/setup-account', '/setup'];
@@ -7,6 +8,10 @@ const PUBLIC_PREFIXES = ['/api/auth', '/api/proxy', '/_next', '/favicon.ico', '/
 const PUBLIC_FILE_EXTENSIONS = /\.(png|jpg|jpeg|gif|webp|svg|ico)$/i;
 
 export async function proxy(req: NextRequest) {
+    if (process.env.NODE_ENV === 'production') {
+        return NextResponse.redirect(ADMIN_LOGIN, 308);
+    }
+
     const { pathname } = req.nextUrl;
 
     // Allow public paths
@@ -43,5 +48,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-    matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+    matcher: ['/:path*'],
 };

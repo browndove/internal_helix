@@ -1,6 +1,9 @@
 import { redirect } from 'next/navigation';
 
-/** Canonical login URL is `/login`; root redirects so `/` and `/login` are not duplicate pages. */
+/**
+ * In production, `src/proxy.ts` and `vercel.json` send every path to admin login.
+ * In development, proxy skips that redirect; `/` stays on the local app via `/login`.
+ */
 export default function RootPage() {
-    redirect('/login');
+  redirect('/login');
 }

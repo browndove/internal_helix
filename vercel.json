@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "destination": "https://admin.helixhealth.app/internal/login",
+      "permanent": true
+    }
+  ]
+}
